@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "RideKaro",
+    "slug": "ridekaro",
+    "version": "1.2.0",
+    "orientation": "portrait",
+    "scheme": "ridekaro",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "backgroundColor": "#4c1d95"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.anurag.ridekaro"
+    },
+    "android": {
+      "package": "com.anurag.ridekaro",
+      "adaptiveIcon": {
+        "backgroundColor": "#4c1d95"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    }
+  }
+}

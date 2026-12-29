@@ -4,6 +4,7 @@ import {
   Alert,
   FlatList,
   Modal,
+  Platform,
   Pressable,
   SafeAreaView,
   StyleSheet,
@@ -12,10 +13,13 @@ import {
   View,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { WebView } from 'react-native-webview';
 import type { Session } from '@supabase/supabase-js';
 import { RIDES, Ride } from './src/rides';
 import { isSupabaseConfigured, supabase } from './src/supabase';
+
+// react-native-webview web par kaam nahi karta, isliye sirf phone par load karo.
+const WebView =
+  Platform.OS === 'web' ? null : require('react-native-webview').WebView;
 
 type Booking = {
   id: string;
@@ -185,6 +189,56 @@ export default function App() {
       return;
     }
     setCheckout(data);
+    if (Platform.OS === 'web') openWebCheckout(data);
+  };
+
+  const verifyPayment = async (checkoutData: any, response: any) => {
+    if (!supabase) return;
+    setBusy(true);
+    const { data, error } = await supabase.functions.invoke('verify-razorpay-payment', {
+      body: {
+        bookingId: checkoutData.bookingId,
+        razorpayOrderId: response.razorpay_order_id,
+        razorpayPaymentId: response.razorpay_payment_id,
+        razorpaySignature: response.razorpay_signature,
+      },
+    });
+    setBusy(false);
+    setCheckout(null);
+    setPaymentRide(null);
+    if (error || data?.error) {
+      Alert.alert('Payment verify nahi hua', data?.error ?? error?.message ?? 'Support se contact karo.');
+    } else {
+      Alert.alert('Payment + booking confirm!', 'Tumhari seat book ho gayi hai.');
+    }
+    await loadRealData();
+  };
+
+  const openWebCheckout = (checkoutData: any) => {
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.onload = () => {
+      const options = {
+        key: checkoutData.keyId,
+        amount: checkoutData.amount,
+        currency: 'INR',
+        name: 'RideKaro',
+        description: 'Ride booking payment',
+        order_id: checkoutData.orderId,
+        prefill: { name, email: session?.user.email ?? '' },
+        theme: { color: '#7c3aed' },
+        handler: (response: any) => verifyPayment(checkoutData, response),
+        modal: {
+          ondismiss: () => {
+            setCheckout(null);
+            Alert.alert('Payment band kar diya', 'Booking abhi confirm nahi hui hai.');
+            loadRealData();
+          },
+        },
+      };
+      new (window as any).Razorpay(options).open();
+    };
+    document.body.appendChild(script);
   };
 
   const handleCheckoutMessage = async (event: any) => {
@@ -196,27 +250,8 @@ export default function App() {
         await loadRealData();
         return;
       }
-      if (result.type !== 'success' || !supabase || !checkout) return;
-
-      setBusy(true);
-      const { data, error } = await supabase.functions.invoke('verify-razorpay-payment', {
-        body: {
-          bookingId: checkout.bookingId,
-          razorpayOrderId: result.razorpay_order_id,
-          razorpayPaymentId: result.razorpay_payment_id,
-          razorpaySignature: result.razorpay_signature,
-        },
-      });
-      setBusy(false);
-      setCheckout(null);
-      setPaymentRide(null);
-
-      if (error || data?.error) {
-        Alert.alert('Payment verify nahi hua', data?.error ?? error?.message ?? 'Support se contact karo.');
-      } else {
-        Alert.alert('Payment + booking confirm!', 'Tumhari seat book ho gayi hai.');
-      }
-      await loadRealData();
+      if (result.type !== 'success' || !checkout) return;
+      await verifyPayment(checkout, result);
     } catch {
       Alert.alert('Payment mein dikkat aayi', 'Dobara try karo.');
     }
@@ -386,7 +421,12 @@ export default function App() {
             <Text style={styles.tagline}>UPI, card ya netbanking — Razorpay secure checkout</Text>
           </View>
 
-          {checkout ? (
+          {checkout && Platform.OS === 'web' ? (
+            <View style={styles.card}>
+              <Text style={styles.section}>Razorpay checkout khul raha hai…</Text>
+              <Text style={styles.muted}>Payment complete karo, booking apne aap confirm ho jayegi.</Text>
+            </View>
+          ) : checkout && WebView ? (
             <WebView
               originWhitelist={['*']}
               source={{

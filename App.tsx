@@ -257,7 +257,7 @@ export default function App() {
     }
   };
 
-  const cancel  const cancel = async (booking: Booking) => {
+  const cancel = async (booking: Booking) => {
     if (demoMode || !supabase) {
       setBookings((old) => old.filter((item) => item.id !== booking.id));
       return;

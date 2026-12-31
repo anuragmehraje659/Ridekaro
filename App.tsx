@@ -17,6 +17,8 @@ import type { Session } from '@supabase/supabase-js';
 import { RIDES, Ride } from './src/rides';
 import { isSupabaseConfigured, supabase } from './src/supabase';
 
+declare const process: { env: Record<string, string | undefined> };
+
 // react-native-webview web par kaam nahi karta, isliye sirf phone par load karo.
 const paymentsEnabled = process.env.EXPO_PUBLIC_PAYMENTS_ENABLED === 'true';
 const WebView =

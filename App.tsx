@@ -54,6 +54,7 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(isSupabaseConfigured);
   const [busy, setBusy] = useState(false);
   const [authMessage, setAuthMessage] = useState('');
+  const [appMessage, setAppMessage] = useState('');
 
   const [from, setFrom] = useState('Ludhiana');
   const [to, setTo] = useState('Chandigarh');
@@ -98,7 +99,7 @@ export default function App() {
           })),
       );
     } catch (error: any) {
-      Alert.alert('Data load nahi hua', error.message ?? 'Dobara try karo.');
+      setAppMessage('Data load nahi hua: ' + (error.message ?? 'Dobara try karo.'));
     } finally {
       setBusy(false);
     }
@@ -157,6 +158,7 @@ export default function App() {
       Alert.alert('Naam likho', 'Booking ke liye apna naam likho.');
       return;
     }
+    setAppMessage('');
     setPaymentRide(ride);
   };
 
@@ -189,7 +191,7 @@ export default function App() {
       });
       setBusy(false);
       if (error) {
-        Alert.alert('Booking nahi hui', error.message);
+        setAppMessage('Booking nahi hui: ' + error.message);
         return;
       }
       setPaymentRide(null);
@@ -362,6 +364,7 @@ export default function App() {
       </View>
 
       {busy && <ActivityIndicator color="#7c3aed" style={{ marginTop: 12 }} />}
+      {appMessage ? <Text style={[styles.authMessage, { marginHorizontal: 16 }]}>{appMessage}</Text> : null}
 
       {tab === 'search' ? (
         <>
@@ -499,6 +502,7 @@ export default function App() {
               <Pressable style={styles.secondaryButton} onPress={() => setPaymentRide(null)}>
                 <Text style={styles.secondaryText}>Abhi nahi</Text>
               </Pressable>
+              {appMessage ? <Text style={styles.authMessage}>{appMessage}</Text> : null}
             </View>
           ) : null}
         </SafeAreaView>

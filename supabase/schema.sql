@@ -44,6 +44,9 @@ on public.bookings for select
 to authenticated
 using (auth.uid() = user_id);
 
+grant select on public.rides to authenticated;
+grant select on public.bookings to authenticated;
+
 -- Atomic booking: seats check + booking + seats kam, sab ek saath.
 create or replace function public.book_ride(
   p_ride_id uuid,

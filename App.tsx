@@ -52,6 +52,7 @@ export default function App() {
   const [password, setPassword] = useState('');
   const [authLoading, setAuthLoading] = useState(isSupabaseConfigured);
   const [busy, setBusy] = useState(false);
+  const [authMessage, setAuthMessage] = useState('');
 
   const [from, setFrom] = useState('Ludhiana');
   const [to, setTo] = useState('Chandigarh');
@@ -135,7 +136,7 @@ export default function App() {
     setBusy(true);
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setBusy(false);
-    if (error) Alert.alert('Login nahi hua', error.message);
+    if (error) setAuthMessage('Login nahi hua: ' + error.message);
   };
 
   const signUp = async () => {
@@ -144,9 +145,9 @@ export default function App() {
     const { data, error } = await supabase.auth.signUp({ email: email.trim(), password });
     setBusy(false);
     if (error) {
-      Alert.alert('Account nahi bana', error.message);
+      setAuthMessage('Account nahi bana: ' + error.message);
     } else if (!data.session) {
-      Alert.alert('Email check karo', 'Confirmation link par click karke phir login karo.');
+      setAuthMessage('Email check karo — confirmation link par click karke phir login karo.');
     }
   };
 
@@ -311,6 +312,7 @@ export default function App() {
           <Pressable style={styles.secondaryButton} onPress={signUp} disabled={busy}>
             <Text style={styles.secondaryText}>Naya account banao</Text>
           </Pressable>
+          {authMessage ? <Text style={styles.authMessage}>{authMessage}</Text> : null}
         </View>
       </SafeAreaView>
     );
@@ -488,6 +490,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#f5f0ff' },
   center: { alignItems: 'center', justifyContent: 'center', gap: 12 },
   muted: { color: '#6b7280' },
+  authMessage: { color: '#b91c1c', marginTop: 12, fontWeight: '600' },
   header: { backgroundColor: '#4c1d95', padding: 24, paddingTop: 36 },
   logo: { color: 'white', fontSize: 34, fontWeight: '800' },
   tagline: { color: '#ddd6fe', fontSize: 16, marginTop: 4 },

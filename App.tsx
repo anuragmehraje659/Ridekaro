@@ -18,6 +18,7 @@ import { RIDES, Ride } from './src/rides';
 import { isSupabaseConfigured, supabase } from './src/supabase';
 
 // react-native-webview web par kaam nahi karta, isliye sirf phone par load karo.
+const paymentsEnabled = process.env.EXPO_PUBLIC_PAYMENTS_ENABLED === 'true';
 const WebView =
   Platform.OS === 'web' ? null : require('react-native-webview').WebView;
 
@@ -176,6 +177,24 @@ export default function App() {
       ]);
       setPaymentRide(null);
       Alert.alert('Demo payment ho gaya!', 'Supabase + Razorpay setup ke baad real UPI/card payment chalega.');
+      return;
+    }
+
+    if (!paymentsEnabled) {
+      setBusy(true);
+      const { error } = await supabase.rpc('book_ride', {
+        p_ride_id: paymentRide.id,
+        p_passenger_name: name.trim(),
+        p_seats: seats,
+      });
+      setBusy(false);
+      if (error) {
+        Alert.alert('Booking nahi hui', error.message);
+        return;
+      }
+      setPaymentRide(null);
+      await loadRealData();
+      setTab('bookings');
       return;
     }
 
@@ -404,7 +423,7 @@ export default function App() {
               <Text>{item.name} • {item.seats} seat • ₹{item.ride.price * item.seats}</Text>
               <Text>{item.ride.date} • {item.ride.time} • Driver: {item.ride.driver}</Text>
               <Text style={item.status === 'booked' ? styles.booked : styles.cancelled}>
-                {item.status === 'booked' ? '✅ Booked • Paid' : item.status === 'pending_payment' ? '⏳ Payment pending' : 'Cancelled'}
+                {item.status === 'booked' ? (item.paymentStatus === 'paid' ? '✅ Booked • Paid' : '✅ Booked') : item.status === 'pending_payment' ? '⏳ Payment pending' : 'Cancelled'}
               </Text>
               {item.status !== 'cancelled' && (
                 <Pressable style={styles.cancelButton} onPress={() => cancel(item)} disabled={busy}>
@@ -468,11 +487,13 @@ export default function App() {
               <Text style={styles.muted}>
                 {demoMode
                   ? 'Abhi demo payment hai. Real payment ke liye README mein Razorpay setup follow karo.'
-                  : 'Pay dabane par secure Razorpay checkout khulega.'}
+                  : paymentsEnabled
+                    ? 'Pay dabane par secure Razorpay checkout khulega.'
+                    : 'Abhi payment band hai — booking seedha confirm hogi, paisa baad mein.'}
               </Text>
               <Pressable style={styles.bookButton} onPress={payNow} disabled={busy}>
                 <Text style={styles.buttonText}>
-                  {busy ? 'Wait karo…' : `Pay karo ₹${paymentRide.price * seats}`}
+                  {busy ? 'Wait karo…' : paymentsEnabled || demoMode ? `Pay karo ₹${paymentRide.price * seats}` : 'Booking confirm karo'}
                 </Text>
               </Pressable>
               <Pressable style={styles.secondaryButton} onPress={() => setPaymentRide(null)}>
